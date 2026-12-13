@@ -1,10 +1,14 @@
 """Prompts der Dinko-Kampagne: Sprachmodell (Agent.instructions) und Backend-Modell
 (responses_options["instructions"]).
 
-Die sechs englischen Überschriften (Backchannel policy, Interruption policy, Delegation
-policy, Backend tools, Generate <|SpawnThinking|> when, Do not generate <|SpawnThinking|>
-when) sind von GPT-Live vorgegeben und bleiben unverändert, siehe
-skills/gpt-live-prompting-guide/SKILL.md.
+Die englischen Überschriften und Auslöser (Backchannel policy, Interruption policy,
+Delegation policy, Backend tools, Delegate to the backend when, Do not delegate when) sind
+von GPT-Live vorgegeben und bleiben unverändert, siehe skills/gpt-live-prompting-guide/SKILL.md.
+
+VOICE steht in der Fassung für gpt-live-1.1. Für gpt-live-1 verlangt OpenAI statt
+„Delegate to the backend“ `Generate <|SpawnThinking|>` und statt „Do not delegate“
+`Do not generate <|SpawnThinking|>` (Prompting GPT-Live, abgerufen 14.12.2026).
+voice_instructions() setzt die Fassung je Modell ein.
 """
 
 from __future__ import annotations
@@ -14,7 +18,7 @@ from datetime import datetime
 from typing import Any
 
 from . import zeit
-from .config import CAMPAIGN, PITANJA, PITANJE_VOZACKA, F
+from .config import CAMPAIGN, PITANJA, PITANJE_VOZACKA, VOICE_MODEL_STANDARD, F
 
 VOICE = """ULOGA I SVRHA
 
@@ -80,19 +84,19 @@ Backend tools:
 - Bilježenje ishoda poziva: interes, dolazak na casting, odgovori na pitanja o uslovima, željeno vrijeme poziva i kratka napomena za kolegu.
 - Završetak poziva.
 
-Generate <|SpawnThinking|> when:
+Delegate to the backend when:
 - Osoba prvi put jasno kaže da je zainteresovana za ponudu.
 - Razgovor je došao do ishoda: zainteresovana i može doći, zainteresovana ali ne može, nije zainteresovana, traži kasniji poziv, pogrešna osoba ili ne želi pozive.
 - Osoba ispravi odgovor koji je već zabilježen.
 - Osoba navede ili promijeni vrijeme kada želi da je kolega nazove.
 - Osoba pita nešto o ponudi čega nema u DINKO_CONTEXT.campaign.
 
-Do not generate <|SpawnThinking|> when:
+Do not delegate when:
 - Pozdravljaš, provjeravaš identitet ili predstavljaš ponudu iz konteksta.
 - Odgovaraš na pitanje čiji je odgovor u DINKO_CONTEXT.campaign.
 - Postavljaš pitanja iz call_questions ili osoba samo potvrđuje da te čuje.
 
-Generate <|SpawnThinking|> prije nego što kažeš da je nešto zabilježeno. Dok backend radi, možeš nastaviti razgovor. Ne tvrdi da je ishod sačuvan dok backend to ne potvrdi. Ako bilježenje ne uspije, ne spominji grešku kandidatu i ljubazno završi razgovor."""
+Delegate to the backend prije nego što kažeš da je nešto zabilježeno. Dok backend radi, možeš nastaviti razgovor. Ne tvrdi da je ishod sačuvan dok backend to ne potvrdi. Ako bilježenje ne uspije, ne spominji grešku kandidatu i ljubazno završi razgovor."""
 
 BACKEND = """ULOGA I PODACI
 
@@ -219,8 +223,22 @@ def _sa_kontekstom(tekst: str, ctx: dict[str, Any]) -> str:
     )
 
 
-def voice_instructions(ctx: dict[str, Any]) -> str:
-    return _sa_kontekstom(VOICE, ctx)
+# Modelle, die die Auslöser mit <|SpawnThinking|> brauchen. Alle anderen bekommen die
+# Klartext-Fassung (Standard ab gpt-live-1.1).
+MODELLE_MIT_SPAWN_THINKING = frozenset({"gpt-live-1"})
+
+
+def voice_fuer_modell(model: str) -> str:
+    """Stimm-Prompt in der Delegationsfassung, die das Modell verlangt."""
+    if model.strip() in MODELLE_MIT_SPAWN_THINKING:
+        return VOICE.replace("Do not delegate", "Do not generate <|SpawnThinking|>").replace(
+            "Delegate to the backend", "Generate <|SpawnThinking|>"
+        )
+    return VOICE
+
+
+def voice_instructions(ctx: dict[str, Any], model: str = VOICE_MODEL_STANDARD) -> str:
+    return _sa_kontekstom(voice_fuer_modell(model), ctx)
 
 
 def backend_instructions(ctx: dict[str, Any]) -> str:

@@ -192,8 +192,8 @@ class Prompts(unittest.TestCase):
         "Interruption policy:",
         "Delegation policy:",
         "Backend tools:",
-        "Generate <|SpawnThinking|> when:",
-        "Do not generate <|SpawnThinking|> when:",
+        "Delegate to the backend when:",
+        "Do not delegate when:",
     )
 
     def test_pflichtueberschriften_genau_einmal_und_in_reihenfolge(self):
@@ -202,6 +202,39 @@ class Prompts(unittest.TestCase):
             self.assertEqual(prompts.VOICE.count("\n" + u + "\n"), 1, u)
             stellen.append(prompts.VOICE.index("\n" + u + "\n"))
         self.assertEqual(stellen, sorted(stellen))
+
+    def test_delegation_je_modell(self):
+        """gpt-live-1.1: Klartext; gpt-live-1: <|SpawnThinking|> (Prompting GPT-Live, 14.12.2026)."""
+        neu = prompts.voice_fuer_modell("gpt-live-1.1")
+        self.assertEqual(neu, prompts.VOICE)
+        self.assertNotIn("SpawnThinking", neu)
+        self.assertEqual(neu.count("Delegate to the backend"), 2)
+        self.assertEqual(neu.count("Do not delegate"), 1)
+
+        alt = prompts.voice_fuer_modell("gpt-live-1")
+        self.assertNotIn("Delegate to the backend", alt)
+        self.assertNotIn("Do not delegate", alt)
+        for u in ("Generate <|SpawnThinking|> when:", "Do not generate <|SpawnThinking|> when:"):
+            self.assertEqual(alt.count("\n" + u + "\n"), 1, u)
+        self.assertIn("Generate <|SpawnThinking|> prije nego što kažeš", alt)
+
+    def test_gpt_live_1_byte_gleich_zum_stand_vor_dem_upgrade(self):
+        """Rollback mit DINKO_VOICE_MODEL=gpt-live-1 ergibt exakt den Prompt von Commit 56cc746."""
+        import hashlib
+
+        alt = prompts.voice_fuer_modell(" gpt-live-1 ")
+        self.assertEqual(
+            hashlib.sha256(alt.encode("utf-8")).hexdigest(),
+            "2549413312ab40665435dc6b6e6eea8a40e80f881ae277652afab6575a19324b",
+        )
+
+    def test_voice_instructions_standard_ist_1_1(self):
+        ctx = prompts.kontekst({F.IME: "Amir"}, am(16))
+        self.assertEqual(
+            prompts.voice_instructions(ctx), prompts.voice_instructions(ctx, "gpt-live-1.1")
+        )
+        self.assertIn("Delegate to the backend when:", prompts.voice_instructions(ctx))
+        self.assertIn("Generate <|SpawnThinking|> when:", prompts.voice_instructions(ctx, "gpt-live-1"))
 
     def test_backend_nennt_die_tools(self):
         self.assertIn("record_outcome", prompts.BACKEND)
@@ -304,8 +337,8 @@ class Gespraechsanfang(unittest.TestCase):
             "Interruption policy:",
             "Delegation policy:",
             "Backend tools:",
-            "Generate <|SpawnThinking|> when:",
-            "Do not generate <|SpawnThinking|> when:",
+            "Delegate to the backend when:",
+            "Do not delegate when:",
         ):
             self.assertIn(titel, prompts.VOICE)
 
@@ -434,6 +467,28 @@ class LiveKit(unittest.TestCase):
         self.assertIs(opts["parallel_tool_calls"], False)
         self.assertEqual(opts["reasoning"], {"effort": "low"})
         self.assertEqual(einstieg._stimme(), {"id": einstieg.STANDARD_STIMME})
+
+    def test_sprachmodell_standard_und_rollback(self):
+        import os
+        from unittest import mock
+
+        import dinko_kampagne_livekit as einstieg
+
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("DINKO_VOICE_MODEL", None)
+            self.assertEqual(einstieg._voice_model(), "gpt-live-1.1")
+        with mock.patch.dict(os.environ, {"DINKO_VOICE_MODEL": "  "}):
+            self.assertEqual(einstieg._voice_model(), "gpt-live-1.1")
+        with mock.patch.dict(os.environ, {"DINKO_VOICE_MODEL": "gpt-live-1"}):
+            self.assertEqual(einstieg._voice_model(), "gpt-live-1")
+
+    def test_plugin_nimmt_gpt_live_1_1(self):
+        from livekit.plugins.openai.realtime import GPTLiveModel
+
+        modell = GPTLiveModel(
+            model="gpt-live-1.1", voice={"id": "voice_test"}, api_key="offline-test"
+        )
+        self.assertEqual(modell.model, "gpt-live-1.1")
 
     def test_leerer_anruf_gruende_existieren_in_der_livekit_version(self):
         """Die Gründe, bei denen sofort aufgelegt wird, muss das SDK so benennen."""

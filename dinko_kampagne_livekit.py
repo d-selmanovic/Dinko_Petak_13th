@@ -45,7 +45,7 @@ except ImportError:  # ohne das Paket läuft Dinko ohne Rauschunterdrückung
 from dinko_kampagne import prompts, r2, zeit
 from dinko_kampagne.agent import DinkoKampagne
 from dinko_kampagne.airtable import AirtableStore, gueltige_record_id
-from dinko_kampagne.config import AGENT_NAME, CAMPAIGN_ID, VERSION, F
+from dinko_kampagne.config import AGENT_NAME, CAMPAIGN_ID, VERSION, VOICE_MODEL_STANDARD, F
 from dinko_kampagne.dialog import DialogProtokoll
 from dinko_kampagne.ishod import Stanje, zavrsna_polja
 from dinko_kampagne.telemetrie import setup_langfuse, umgebung
@@ -96,6 +96,11 @@ def _amd_optionen() -> dict:
     if no_speech > 0:
         opts["no_speech_threshold"] = no_speech
     return opts
+
+
+def _voice_model() -> str:
+    """GPT-Live-Modell; leer oder nicht gesetzt = Standard. Rollback: DINKO_VOICE_MODEL=gpt-live-1."""
+    return os.getenv("DINKO_VOICE_MODEL", "").strip() or VOICE_MODEL_STANDARD
 
 
 def _stimme() -> str | dict[str, str]:
@@ -203,9 +208,11 @@ async def entrypoint(ctx: JobContext) -> None:
     ctx_daten = prompts.kontekst(polja, zeit.sada())
 
     tisina_s = _sekunden("DINKO_SILENCE_S", 7.0)
+    voice_model = _voice_model()
+    logger.info("GPT-Live-Modell: %s", voice_model)
     session = AgentSession(
         llm=GPTLiveModel(
-            model=os.getenv("DINKO_VOICE_MODEL", "gpt-live-1"),
+            model=voice_model,
             voice=_stimme(),
             delegation="responses",
             responses_options=_responses_options(ctx_daten),
@@ -292,7 +299,7 @@ async def entrypoint(ctx: JobContext) -> None:
     ctx.add_shutdown_callback(spremi_na_kraju)
 
     agent = DinkoKampagne(
-        instructions=prompts.voice_instructions(ctx_daten),
+        instructions=prompts.voice_instructions(ctx_daten, voice_model),
         stanje=stanje,
         store=store,
         tools=[EndCallTool(end_instructions=None, ignore_on_enter=True)],

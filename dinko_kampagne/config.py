@@ -19,6 +19,9 @@ TZ = ZoneInfo(TIMEZONE)
 
 AGENT_NAME = os.getenv("DINKO_AGENT_NAME", "dinko-kampagne")
 
+# GPT-Live-Sprachmodell; überschreibbar mit DINKO_VOICE_MODEL (Rollback: gpt-live-1).
+VOICE_MODEL_STANDARD = "gpt-live-1.1"
+
 # --- Airtable: Basis „GIG Casting“, Tabelle „Dinko – Kandidati“ -----------------------------
 BASE_ID = "appz3VFomHaWhuILV"
 T_KANDIDATI = "tbl7UjnrJQXGzFPKH"
