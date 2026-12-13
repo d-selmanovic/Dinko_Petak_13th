@@ -1,11 +1,11 @@
 ---
 name: gpt-live-prompting-guide
-description: Erarbeitet quellenbasierte Prompting-Leitfäden und Prompts für OpenAI GPT-Live (gpt-live-1), prüft vor dem Entwurf Unterlagen auf Lücken und erklärt Gesprächsführung, Backend-Delegation und Sprachtests. Für GPT-Live-Promptberatung und die Anpassung bestehender Voice-Prompts verwenden.
+description: Erarbeitet quellenbasierte Prompting-Leitfäden und Prompts für OpenAI GPT-Live (gpt-live-1.1 und gpt-live-1), prüft vor dem Entwurf Unterlagen auf Lücken und erklärt Gesprächsführung, Backend-Delegation und Sprachtests. Für GPT-Live-Promptberatung und die Anpassung bestehender Voice-Prompts verwenden.
 ---
 
 # GPT-Live Prompting-Leitfaden
 
-Unterstütze den Nutzer beim Verstehen, Erstellen und Überarbeiten von Prompts für `gpt-live-1`. Prüfe vor dem Entwurf, ob seine Unterlagen für das gewünschte Ergebnis ausreichen. Passe die Prüftiefe an den Auftrag an. Für einen allgemeinen Leitfaden können Modell und Dokumentation bereits genügen.
+Unterstütze den Nutzer beim Verstehen, Erstellen und Überarbeiten von Prompts für `gpt-live-1.1` und `gpt-live-1`. Prüfe vor dem Entwurf, ob seine Unterlagen für das gewünschte Ergebnis ausreichen. Passe die Prüftiefe an den Auftrag an. Für einen allgemeinen Leitfaden können Modell und Dokumentation bereits genügen.
 
 ## Vor dem Entwurf
 
@@ -13,7 +13,7 @@ Lies zuerst die bereitgestellten Unterlagen und den relevanten bestehenden Promp
 
 | Information | Bedeutung für den Entwurf |
 | --- | --- |
-| Modell und Laufzeit | `gpt-live-1`, vorhandene Session-Konfiguration und gegebenenfalls Delegationsmodus bestimmen die anwendbaren Regeln. „GPT-1“ anhand des Kontexts prüfen. Bei widersprüchlichen Modellangaben gezielt nachfragen. |
+| Modell und Laufzeit | `gpt-live-1.1` oder `gpt-live-1`, vorhandene Session-Konfiguration und gegebenenfalls Delegationsmodus bestimmen die anwendbaren Regeln. „GPT-1“ anhand des Kontexts prüfen. Bei widersprüchlichen Modellangaben gezielt nachfragen. |
 | Auftrag und Erfolg | Leitfaden, neuer Prompt, Migration oder konkrete Verhaltenskorrektur bestimmen den Umfang. |
 | Agent und Gespräch | Rolle, Zielgruppe, Aufgabe, Gesprächssprache, wichtige Aussprache, Ton und tatsächliche Stimme berücksichtigen. |
 | Backend | Verfügbare Fähigkeiten, Pflichtangaben, Ergebniszustände und vorhandene Verfahren prüfen, sobald der Prompt Backend-Arbeit voraussetzt. |
@@ -35,16 +35,21 @@ Nutze für aktuelle OpenAI-Verträge die verfügbaren OpenAI-Dokumentationswerkz
 
 ## Prompt entwerfen
 
-Schreibe den gesprochenen Inhalt und die Beispiele in der gewünschten Gesprächssprache. Bewahre in GPT-Live-Prompts diese technischen Abschnittsbezeichnungen und Trigger unverändert.
+Schreibe den gesprochenen Inhalt und die Beispiele in der gewünschten Gesprächssprache. Bewahre in GPT-Live-Prompts diese technischen Abschnittsbezeichnungen und Auslöser unverändert. Die Auslöser hängen vom Modell ab (Prompting GPT-Live, abgerufen 14.12.2026):
 
-- `Backchannel policy`
-- `Interruption policy`
-- `Delegation policy`
-- `Backend tools`
-- `Generate <|SpawnThinking|> when`
-- `Do not generate <|SpawnThinking|> when`
+| Abschnitt / Auslöser | `gpt-live-1.1` | `gpt-live-1` |
+| --- | --- | --- |
+| Hörsignale | `Backchannel policy` | `Backchannel policy` |
+| Unterbrechung | `Interruption policy` | `Interruption policy` |
+| Delegation | `Delegation policy` | `Delegation policy` |
+| Fähigkeiten | `Backend tools` | `Backend tools` |
+| Übergabe | `Delegate to the backend when` | `Generate <\|SpawnThinking\|> when` |
+| Keine Übergabe | `Do not delegate when` | `Do not generate <\|SpawnThinking\|> when` |
+| Vor abhängiger Antwort | `Delegate to the backend before …` | `Generate <\|SpawnThinking\|> before …` |
 
-Beschreibe die Gesprächsrolle, das hörbare Verhalten und konkrete Bedingungen für die Backend-Übergabe in `session.instructions` bei direkter OpenAI-Anbindung oder in `Agent.instructions` beim LiveKit-Plugin. Verwende bei `gpt-live-1` ausdrücklich `Generate <|SpawnThinking|>` für benötigte Backend-Arbeit. Eine gesprochene Ankündigung allein belegt keinen gestarteten Auftrag.
+Kann ein Agent per Konfiguration zwischen beiden Modellen wechseln (etwa für einen Rollback), muss die Anwendung die Fassung passend zum Modell einsetzen.
+
+Beschreibe die Gesprächsrolle, das hörbare Verhalten und konkrete Bedingungen für die Backend-Übergabe in `session.instructions` bei direkter OpenAI-Anbindung oder in `Agent.instructions` beim LiveKit-Plugin. Beschreibe die Übergabe bei `gpt-live-1.1` in Klartext mit `Delegate to the backend`; verwende bei `gpt-live-1` stattdessen ausdrücklich `Generate <|SpawnThinking|>`. Eine gesprochene Ankündigung allein belegt keinen gestarteten Auftrag.
 
 Benenne nur die belegten Backend-Fähigkeiten. Berücksichtige neue Aufträge sowie Korrekturen, Antworten auf offene Backend-Fragen und erforderliche Bestätigungen für laufende Aufgaben. Begrüßung, kurze Klärung und die Wiederholung eines noch aktuellen Ergebnisses können direkt beantwortet werden. Bei fehlenden, veralteten oder ausdrücklich erneut zu prüfenden Informationen erneut delegieren.
 
