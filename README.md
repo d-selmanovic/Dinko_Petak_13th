@@ -18,11 +18,11 @@ Für die Excel-Vorbereitung `python3 -m pip install -r requirements-excel.txt` i
 
 ## Kampagne Casting 18.11.2026
 
-Ausgehender Kurzanruf mit Ergebnis in Airtable, ohne Weiterleitung. Der v2-Code bleibt unverändert.
+Ausgehender Kurzanruf mit Ergebnis in Airtable, ohne Weiterleitung. Sprachmodell ist `gpt-live-1.1` (Rollback: `DINKO_VOICE_MODEL=gpt-live-1`), siehe [Sprachmodell](docs/kampagne.md#sprachmodell). Der v2-Code bleibt bei `gpt-live-1`.
 
 ```bash
-python3 -m unittest discover -s tests          # Tests, ohne LiveKit-Pakete lauffähig
 pip install -r requirements.txt
+python3 -m unittest discover -s tests          # alle Tests; ohne LiveKit-Pakete werden die LiveKit-Tests übersprungen
 python3 dinko_kampagne_livekit.py dev          # braucht LiveKit- und OpenAI-Zugang sowie AIRTABLE_API_KEY
 ```
 

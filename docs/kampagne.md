@@ -10,8 +10,9 @@ Einstieg ist `dinko_kampagne_livekit.py`, Agent-Name `dinko-kampagne`.
 ## Stand der Prüfung
 
 Geprüft: Datumslogik, Wunschzeit, Abbildung auf Airtable-Felder, Pflichtüberschriften der
-Prompts, Registrierung der Tools, Import des Einstiegs mit `livekit-agents==1.8.12`
-(`python3 -m unittest discover -s tests`).
+Prompts und ihre Fassung je Sprachmodell, Registrierung der Tools, Import des Einstiegs mit
+`livekit-agents==1.8.13` (`python3 -m unittest discover -s tests` mit installierten Paketen aus
+`requirements.txt`; ohne sie werden die LiveKit-Tests übersprungen und gelten nicht als geprüft).
 
 Nicht geprüft: echter Anruf, Anrufbeantworter-Erkennung, Auflegen, Stimme, Docker-Build,
 Schreiben in die echte Airtable-Tabelle, Transkript-Ablage, Langfuse. Das zeigt erst ein
@@ -87,11 +88,39 @@ und 19:30 und vor `DINKO_CALLBACK_DEADLINE` (Standard Dienstag 17.11.2026, 19:30
 vom Auftraggeber noch nicht bestätigt). Sonst bekommt Dinko den Hinweis, nach einer anderen
 Zeit zu fragen.
 
+## Sprachmodell
+
+Standard ist `gpt-live-1.1` (`VOICE_MODEL_STANDARD` in `config.py`), überschreibbar mit
+`DINKO_VOICE_MODEL`. Laut OpenAI transkribiert 1.1 genauer und hält Akzent und Stimme über
+Sprachen hinweg konsistenter als `gpt-live-1`; Preis und Schnittstelle sind gleich.
+
+Der Stimm-Prompt unterscheidet sich je Modell nur in den Delegations-Auslösern: für
+`gpt-live-1.1` „Delegate to the backend“ / „Do not delegate“, für `gpt-live-1`
+`Generate <|SpawnThinking|>` / `Do not generate <|SpawnThinking|>` ([Prompting
+GPT-Live](https://developers.openai.com/api/docs/guides/live-prompting), abgerufen
+14.12.2026). `prompts.voice_instructions(ctx, model)` setzt die passende Fassung ein; die
+Fassung für `gpt-live-1` ist byte-gleich zum Stand vor dem Upgrade (Test).
+
+Rollback ohne Codeänderung: `DINKO_VOICE_MODEL=gpt-live-1` als Secret setzen und den Agent
+neu starten; sonst Revert des PR.
+
+Abhängigkeiten: `livekit-agents` und Plugins `1.8.13`. Ab 1.9.0 ist die
+Anrufbeantworter-Erkennung umgebaut; das Upgrade darauf ist [Issue
+#16](https://github.com/d-selmanovic/Dinko_Petak_13th/issues/16).
+
+Datenstandort (Entscheidung Denis, 14.12.2026): Dinko telefoniert außerhalb der EU und
+braucht keine EU-Verarbeitung. GPT-Live läuft direkt über den eigenen OpenAI-Schlüssel mit
+dem Plugin (`GPTLiveModel`, Standard-Endpunkt `api.openai.com`), ohne `OPENAI_BASE_URL`,
+ohne EU-Projekt und ohne LiveKit Inference.
+
+Neues Modell oder neue Pakete zuerst unter eigenem Agent-Namen (`DINKO_AGENT_NAME`) testen,
+nie gegen den produktiven Agenten.
+
 ## Deployment in LiveKit Cloud
 
 Dinko nutzt die Telefonleitung von Lina, läuft also als eigener Agent im Projekt
 `lina-oai`. Secrets des Agents (Namen in `.env.example`): `OPENAI_API_KEY`,
-`AIRTABLE_API_KEY`, `R2_*`, `LANGFUSE_*`, optional `DINKO_VOICE_ID`. Ohne `R2_*` gibt es
+`AIRTABLE_API_KEY`, `R2_*`, `LANGFUSE_*`, optional `DINKO_VOICE_ID` und `DINKO_VOICE_MODEL`. Ohne `R2_*` gibt es
 kein Transkript, ohne `LANGFUSE_*` kein Tracing; der Anruf läuft trotzdem.
 
 Die Anrufbeantworter-Erkennung und die Rauschunterdrückung laufen über LiveKit Cloud.
